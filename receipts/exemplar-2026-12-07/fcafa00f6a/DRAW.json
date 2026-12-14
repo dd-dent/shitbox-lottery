@@ -1,0 +1,27 @@
+{
+ "box": "fcafa00f6a",
+ "label": "hf-cpu-basic",
+ "ts": "2026-12-07T18:41:40Z",
+ "cpu": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz",
+ "vendor": "GenuineIntel",
+ "family": "6",
+ "model": "106",
+ "nproc": 16,
+ "flags_sha": "57afdac1a140",
+ "avx2": true,
+ "avx512f": true,
+ "amx": false,
+ "mem_gb": 123.8,
+ "python": "3.12.16",
+ "env": {
+  "OPENBLAS_CORETYPE": "HASWELL",
+  "OPENBLAS_NUM_THREADS": "1",
+  "TRITIARY_FASTPATH": "np",
+  "TRITIARY_EXACT_RESUME": "1"
+ },
+ "versions": {
+  "numpy": "2.4.4",
+  "numba": "0.68.1",
+  "h5py": "3.16.0"
+ }
+}

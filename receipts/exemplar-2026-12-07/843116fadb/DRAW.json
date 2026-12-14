@@ -1,0 +1,27 @@
+{
+ "box": "843116fadb",
+ "label": "hf-cpu-upgrade-1",
+ "ts": "2026-12-07T18:41:40Z",
+ "cpu": "AMD EPYC 7R13 Processor",
+ "vendor": "AuthenticAMD",
+ "family": "25",
+ "model": "1",
+ "nproc": 64,
+ "flags_sha": "871e126977e4",
+ "avx2": true,
+ "avx512f": false,
+ "amx": false,
+ "mem_gb": 493.3,
+ "python": "3.12.16",
+ "env": {
+  "OPENBLAS_CORETYPE": "HASWELL",
+  "OPENBLAS_NUM_THREADS": "1",
+  "TRITIARY_FASTPATH": "np",
+  "TRITIARY_EXACT_RESUME": "1"
+ },
+ "versions": {
+  "numpy": "2.4.4",
+  "numba": "0.68.1",
+  "h5py": "3.16.0"
+ }
+}

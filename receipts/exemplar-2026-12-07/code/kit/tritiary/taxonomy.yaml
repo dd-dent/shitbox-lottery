@@ -1,0 +1,108 @@
+# Default taxonomy rules for tritiary specimens.
+#
+# Each rule is one DSL-evaluated tag. Rules are evaluated in order; within a
+# `group`, the first matching rule wins (mutex). Rules without a group are
+# independent and can co-occur on the same specimen.
+#
+# Schema per rule:
+#   tag:        string — the tag to apply on match
+#   group:      string (optional) — mutex group; first match per group wins
+#   metric:     DSL expression returning a scalar — evaluated against the tape
+#   op:         one of  >  >=  <  <=  ==  !=
+#   threshold:  numeric
+#   nan_matches: bool (default false) — does NaN result count as a match?
+#   all: [...]  list of {metric, op, threshold, nan_matches} dicts joined by AND
+#   any: [...]  same shape, joined by OR
+#
+# Either `metric+op+threshold` OR `all` OR `any` at the top of a rule.
+
+rules:
+  # ── outcome: mutually exclusive ──────────────────────────────────────────
+  - tag: "outcome:grokked"
+    group: outcome
+    metric: "max(test_acc)"
+    op: ">="
+    threshold: 0.95
+
+  # Anything that gets test_acc above noise floor counts as partial-grok.
+  # Sweep #1 (2026-05-13) showed (0.5, 0.7) was a real gap in the v1 schema.
+  - tag: "outcome:partial-grok"
+    group: outcome
+    metric: "max(test_acc)"
+    op: ">="
+    threshold: 0.5
+
+  - tag: "outcome:memorized"
+    group: outcome
+    all:
+      - {metric: "max(train_acc)", op: ">=", threshold: 0.99}
+      - {metric: "max(test_acc)",  op: "<",  threshold: 0.5}
+
+  - tag: "outcome:trapped"
+    group: outcome
+    metric: "max(train_acc)"
+    op: "<"
+    threshold: 0.95
+
+  # ── regime: independent (can co-occur) ───────────────────────────────────
+  # Q-runaway: cond(Q)/cond(K) explodes during training. NaN/inf in the
+  # ratio (W_K → singular) counts as a positive match.
+  - tag: "regime:q-runaway"
+    metric: "max(abs(log10(cond(params.W_Q) / cond(params.W_K))))"
+    op: ">="
+    threshold: 6.0
+    nan_matches: true
+
+  # Violent jump: any single eval-step Δ in test_acc above 0.2.
+  - tag: "regime:violent-jump"
+    metric: "max(delta(test_acc))"
+    op: ">="
+    threshold: 0.2
+
+  # Tail-regime: stalled and smooth-ramp are mutex (sweep #1 showed both firing
+  # on flat-near-low-value trajectories). Stalled goes first, so genuinely
+  # static specimens are tagged stalled and don't also get smooth-ramp.
+  - tag: "regime:stalled"
+    group: tail
+    metric: "max(rolling_var(tail(test_acc, frac=0.3), window=5))"
+    op: "<"
+    threshold: 1.0e-4
+
+  # Smooth ramp: in the last 30% of training, test_acc never drops more than
+  # 0.05 in a single eval step, AND the tail actually *rises* by ≥ 0.05
+  # between its first and last samples (excludes flat-low trajectories).
+  - tag: "regime:smooth-ramp"
+    group: tail
+    all:
+      - {metric: "min(tail(delta(test_acc), frac=0.3))", op: ">=", threshold: -0.05}
+      - {metric: "max(test_acc)", op: ">=", threshold: 0.3}
+      - {metric: "max(tail(test_acc, frac=0.1)) - min(tail(test_acc, frac=0.3))", op: ">=", threshold: 0.05}
+
+  # ── ER(W_K) trajectory shape (group: er-tail, mutex) ────────────────────
+  # From an earlier falsification note (2026-05-16): the three-layer
+  # compression picture identifies two distinct end-states for ER(W_K).
+  # Grokkers PUNCH THROUGH the n_heads floor — compression continues into
+  # the tail. Memorizers BOUNCE OFF, flatlining at the floor. The diagnostic
+  # is structural (ER trajectory shape), not outcome-driven.
+  #
+  # Note: these tags are conditional on the regime — at wd=1.0 without
+  # eq_budget, even grokkers tend to reach floor without punching below it
+  # (see sweep03). Where the tags shine is in the wd=3.0 + eq_budget regime
+  # (sweep04) where budget frees K-slots and crystallization continues.
+  - tag: "regime:punch-through"
+    group: er-tail
+    metric: "max(tail(effective_rank(params['layers.0.attn.W_K.weight']), frac=0.3)) - min(tail(effective_rank(params['layers.0.attn.W_K.weight']), frac=0.3))"
+    op: ">="
+    threshold: 0.2
+
+  - tag: "regime:bounce-off"
+    group: er-tail
+    all:
+      - {metric: "max(tail(effective_rank(params['layers.0.attn.W_K.weight']), frac=0.3)) - min(tail(effective_rank(params['layers.0.attn.W_K.weight']), frac=0.3))", op: "<", threshold: 0.05}
+      - {metric: "min(effective_rank(params['layers.0.attn.W_K.weight']))", op: ">=", threshold: 0.5}
+
+  # TODO: regime:late-grok needs a "biggest test_acc jump occurred late in
+  # training" predicate. The natural form is
+  #   argmax(delta(test_acc)) / max(test_acc.steps) > 0.7
+  # but the DSL doesn't currently expose a signal's step-axis max. Deferred
+  # until we add either a step-axis primitive or a metadata-aware clause.

@@ -1,0 +1,12 @@
+{"label": "fcafa00f6a", "backend": "numpy-fast/numba", "steps": 2000, "steps_per_s": 14.5, "final_test": 0.48775, "marks": {"1": ["241d60e90cce0c03", "cb4e7c6cf7f96084"], "10": ["ba8debce42187c1d", "82a16e37c0dc8b9b"], "100": ["8913de16fc860238", "135ecb0d7edfb0ab"], "200": ["78e78b0e64976c10", "acc85e71bc584c35"], "1000": ["3c0618881057c9c7", "65314eac887bef4b"], "2000": ["c4c238d3ac8dc040", "52a0ba17e8a39fcf"]}, "cpu": "Intel(R) Xeon(R) Platinum 8375C CPU @ 2.90GHz", "python": "3.12.16", "env": {"TRITIARY_FASTPATH": "np", "OPENBLAS_NUM_THREADS": "4", "OPENBLAS_CORETYPE": "HASWELL", "NUMBA_NUM_THREADS": null}}
+
+step   params hash        expected
+    1  241d60e90cce0c03   02a6b1  DIFFERENT
+   10  ba8debce42187c1d   67b9da  DIFFERENT
+  100  8913de16fc860238   b97c27  DIFFERENT
+  200  78e78b0e64976c10   5001d0  DIFFERENT
+ 1000  3c0618881057c9c7   65b688  DIFFERENT
+ 2000  c4c238d3ac8dc040   0a5a35  DIFFERENT
+final test accuracy 0.48775 (expected 0.49666)
+
+Different bits from the Intel Xeon reference. That is a finding: please send the JSON line above.

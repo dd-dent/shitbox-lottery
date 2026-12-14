@@ -1,0 +1,29 @@
+{
+ "cell": "p97_s101_i101_wd1.0",
+ "p": 97,
+ "split": 101,
+ "seed": 101,
+ "wd": 1.0,
+ "steps": 8000,
+ "kfi": 500,
+ "cook_s": 1250.7,
+ "steps_per_s": 6.4,
+ "carve_s": 5.6,
+ "tape_bytes": 42458082,
+ "final_phash": "91b2d54dd38e7258",
+ "final_keys": [
+  29,
+  39
+ ],
+ "final_agreement": 0.51567647996599,
+ "final_test_acc": 0.4191589494458782,
+ "env": {
+  "TRITIARY_FASTPATH": "np",
+  "TRITIARY_EXACT_RESUME": "1",
+  "OPENBLAS_CORETYPE": "HASWELL",
+  "OPENBLAS_NUM_THREADS": "1",
+  "NUMBA_NUM_THREADS": "1"
+ },
+ "box": "4576749dd3",
+ "ts": "2026-12-07T19:03:28Z"
+}

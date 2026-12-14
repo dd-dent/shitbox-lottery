@@ -1,0 +1,27 @@
+{
+ "box": "4576749dd3",
+ "label": "claude-cloud",
+ "ts": "2026-12-07T18:41:11Z",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "vendor": "GenuineIntel",
+ "family": "6",
+ "model": "207",
+ "nproc": 4,
+ "flags_sha": "19139faa5b3c",
+ "avx2": true,
+ "avx512f": true,
+ "amx": true,
+ "mem_gb": 15.7,
+ "python": "3.12.3",
+ "env": {
+  "OPENBLAS_CORETYPE": "HASWELL",
+  "OPENBLAS_NUM_THREADS": "1",
+  "TRITIARY_FASTPATH": "np",
+  "TRITIARY_EXACT_RESUME": "1"
+ },
+ "versions": {
+  "numpy": "2.4.4",
+  "numba": "0.68.1",
+  "h5py": "3.16.0"
+ }
+}
