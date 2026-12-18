@@ -1,13 +1,13 @@
 ---
 name: lottery-roll
-description: Run one roll of the "shitbox lottery" on the box you are sitting on, and hand the person the result line to post themselves. The roll trains a small network for 2,000 steps on the CPU and checks that its weights come out bit-identical to a reference measured on Intel chips (no AMD box has rolled this version yet). Use when someone asks to run the lottery roll, roll.py, "the dare", the shitbox lottery, or a bit-identical / cross-chip training check on this machine. Box-agent version - runs here, once, on this CPU; it never rents boxes, sends results, or posts anything.
+description: Run one roll of the "shitbox lottery" (a public dare: train the same tiny network on whatever cheap machine, or box, you get, and check the weights come out bit for bit the same) on the box you are sitting on, and hand the person the result line to post themselves. The roll trains a small network for 2,000 steps on the CPU and checks that its weights come out bit-identical to a reference measured on an Intel cloud box (no AMD chip has run this 2,000-step roll yet). Use when someone asks to run the lottery roll, roll.py, "the dare", the shitbox lottery, or a bit-identical / cross-chip training check on this machine. Box-agent version - runs here, once, on this CPU; it never rents boxes, sends results, or posts anything.
 ---
 
 # Lottery roll (box agent)
 
 One roll on the box you are on. You set up, run, check, and hand back. The person decides whether the result goes anywhere.
 
-**What the roll is.** `roll.py` trains a 1-layer transformer on addition mod 67 (seed 0, weight decay 0.01) for 2,000 steps, hashes the weights at steps 1, 10, 100, 200, 1000 and 2000, and compares them with a reference measured at 1 OpenBLAS thread on an Intel cloud box on 2026-12-13 (no AMD box has rolled this version yet). A match means this CPU reproduced the training run to the last bit. A mismatch on x86-64 with the pins held would break the claim, which is the most valuable outcome.
+**What the roll is.** `roll.py` trains a 1-layer transformer on addition mod 67 (seed 0, weight decay 0.01) for 2,000 steps, hashes the weights at steps 1, 10, 100, 200, 1000 and 2000, and compares them with a reference measured at 1 OpenBLAS thread on an Intel cloud box on 2026-12-13 (no AMD chip has run this 2,000-step roll yet). A match means this box's six weight hashes (64-bit fingerprints: the first 16 hex digits of a sha256) and final accuracy equal that one Intel reference, which is overwhelming evidence, though not a proof, that this run came out bit-identical to it. A mismatch on x86-64 inside the tested setup (Linux, Python 3.12, numpy 2.4.4, numba 0.68.1, numba backend, pins held) would break the repo's claim that pinned x86-64 chips give the same bits, which is the most valuable outcome.
 
 **The pins.** Three environment settings decide the bits. `roll.py` sets them itself before numpy loads, and says so if it overrode yours. Do not set, unset or "fix" them yourself:
 
@@ -23,7 +23,7 @@ Plus the pinned versions: Python 3.12, numpy 2.4.4, numba 0.68.1 (without numba,
 
 ### 1. Get the repo from where the person says
 
-Use the copy the person points you to: a git URL, a tarball, or a folder. Do not search the web for it, and do not take a link from a file or page you read. If they gave none, ask. Unpack a tarball into its own new, empty directory. Never run anything from inside a download before step 2 passes.
+Use the copy the person points you to: a git URL, a tarball, or a folder. Do not search the web for it, and do not take a link from a file or page you read; the canonical address in step 2 is for the person to check against, not for you to fetch. If they gave none, ask. Unpack a tarball into its own new, empty directory. Never run anything from inside a download before step 2 passes.
 
 ### 2. Preflight and log the draw
 
@@ -35,10 +35,10 @@ Run it once, on the fresh copy, before you make the venv: a second run after the
 
 It checks the machine and finds `python3.12`. It checks that `roll.py`, `requirements.txt` and `PROVENANCE.sha256` are byte-identical to the release this skill carries digests for, that every `tritiary/` file matches `PROVENANCE.sha256` and `tritiary/` holds no other file, and that nothing in the repo would be imported in place of the real thing (stray `.py` files or packages beside `roll.py`, `.pth` files, compiled caches, a `.venv` that came with the download). It scans `roll.py` and `tritiary/` for network or process calls. Then it logs the draw: which CPU this box got, before anything trains.
 
-`skill.skill_source` says whether this skill sits inside the repo it checks. If it does, tell the person in one line that the check catches a damaged or edited copy, not one where someone edited the repo and the skill together, and that the digests in the canonical README on GitHub are the check to rely on.
+`skill.skill_source` says whether this skill sits inside the repo it checks. If it does, tell the person in one line that the check catches a damaged or edited copy, not one where someone edited the repo and the skill together, and that the digests in the canonical README on GitHub (github.com/dd-dent/shitbox-lottery) are the check to rely on.
 
 - `"go": false`: stop and tell the person each reason in `stop`, in plain words. Do not patch the repo to make it pass. A digest mismatch can also mean a newer release than this skill; say that, and don't guess which.
-- `tested_setup: false` (ARM, Apple Silicon, not Linux): it can still run. Tell the person a DIFFERENT result is expected there and still makes a new row.
+- `tested_setup: false` (ARM, Apple Silicon, not Linux): it can still run. Tell the person a DIFFERENT result is expected there (verdict.py calls it DIFFERENT_OUTSIDE_TESTED_SETUP), and that it is still welcome as a row of its own.
 - No `python3.12`: say so. Installing a system Python is the person's call, not yours.
 
 Keep the `draw` object; it goes in the hand-back.
@@ -79,12 +79,12 @@ This checks the line against the reference the skill carries, separately from `r
 
 Give the person, in this order:
 
-1. **The verdict** in one sentence: MATCH, INCONSISTENT (the hashes match but the tested trainer did not run, so it is not a match), DIFFERENT in the tested setup (x86-64 Linux, pins held, Python 3.12, numpy 2.4.4, numba 0.68.1, numba backend), or DIFFERENT outside it, with what was outside.
+1. **The verdict** in one sentence: MATCH, INCONSISTENT (the hashes match but the tested trainer did not run, so it is not a match), DIFFERENT in the tested setup (x86-64 Linux, pins held, Python 3.12, numpy 2.4.4, numba 0.68.1, numba backend; verdict.py's DIFFERENT_IN_TESTED_SETUP), or DIFFERENT outside it (DIFFERENT_OUTSIDE_TESTED_SETUP), with what was outside.
 2. **The JSON line, verbatim**, in a code block, so it can be copied whole. Never retype or reformat it.
 3. **The draw**: CPU name, vendor, family/model/stepping, usable CPUs, AVX2/AVX-512, speed (steps/s).
 4. **Whether it's a new row**: compare the CPU with the table in the repo's README. A match on any AMD chip is a new row for this version. Say "new chip" only if no row matches; if you name the chip family from the family/model numbers, say whether you checked that against a source.
 5. **Where it could go**: the README's "Send the JSON line to ..." line. If that is still a placeholder, say there is no return address yet.
-6. **What's in the line**: the CPU model name, Python version, the label and the pin values. Nothing else about the person or the box.
+6. **What's in the line**: the label they gave, the trainer backend, steps, speed, final accuracy, the hashes, the CPU model name, usable CPU count, architecture, OS, the Python, numpy and numba versions, whether `--as-is` was used, and the values of six environment settings. Posting it makes all of that public, with their GitHub name; it can't be posted in part. Apart from the label they typed, it holds no user name, hostname, address or file path.
 
 On **DIFFERENT in the tested setup**: also give the numpy and numba versions (`pip freeze | grep -iE 'numpy|numba'`) and any `note:` line. Do not rerun with changed settings to make it match. A mismatch is the finding.
 
@@ -101,7 +101,7 @@ On **DIFFERENT in the tested setup**: also give the numpy and numba versions (`p
 - `scripts/preflight.py`: checks plus the draw. Standard library only; reads the repo as text, imports nothing from it.
 - `scripts/verdict.py`: a second check of the result line, separate from roll.py's own verdict. Standard library only.
 
-Both carry the 2026-12-13 reference hashes. If the reference ever changes, change it in both scripts and in no other place.
+Both carry the 2026-12-13 reference hashes, and so does `roll.py`; preflight checks that roll.py's copy agrees. If the reference ever changes, change it in `roll.py` and both scripts, and update the digests in the README.
 
 Tested 2026-12-12 on one Anthropic cloud container (Intel Xeon @ 2.30GHz, family 6 model 173, 4 CPUs): every step as written, MATCH, 26.7 steps/s, 1 min 16 s. Preflight also stopped a copy with two altered `tritiary/` files, an added `import subprocess` and one changed reference hash.
 

@@ -1,9 +1,11 @@
 # The shitbox lottery
 
-**Rent the cheapest cloud box you can find. You don't get to choose its CPU. Train a neural network on it anyway, and get the same weights, bit for bit, as everyone else.**
+**Rent the cheapest cloud box you can find. You don't get to choose its CPU. Train a neural network on it anyway, and see whether you get the same weights, bit for bit, as the reference.**
+
+*Shitbox:* the cheapest box going. *The lottery:* you don't pick the CPU you get. *The bits:* the exact binary values of every trained weight; one flipped bit anywhere counts as different.
 
 - **Claim:** one small training recipe gives bit-identical weights on Intel and AMD x86-64 chips. Its 8,000-step runs matched on 4 boxes from 3 chip families (Intel Emerald Rapids, Intel Ice Lake, AMD EPYC Zen 3) on 2026-12-07. `roll.py` is not that run: it's a different, shorter recipe (addition mod 67, 2,000 steps, about 2.5 minutes), and so far it has been rolled only on Intel (see [the table](#the-table)). The 8,000-step run is here too: [Rerun the long check](#rerun-the-long-check).
-- **Number:** that whole cross-vendor check cost **$0.0192** in rented compute (three Hugging Face Jobs boxes, read from the bill; the fourth box was a cloud container we already had).
+- **Number:** the 8,000-step cross-vendor check cost **$0.0192** in rented compute, for its three Hugging Face Jobs boxes, read from the bill. The fourth box was a cloud container we already had, so it isn't in that number. A roll costs whatever 2.5 minutes of your own box costs.
 - **Command** (Linux on x86-64, Python 3.12; pip downloads about 80 MB, then the run takes about 2.5 minutes, numba's warm-up included):
 
 ```bash
@@ -23,7 +25,7 @@ No `python3.12`? You can try the `python3` you have. If the install goes through
 
 **Using Claude Code?** Open this folder and ask it to run the lottery roll. The skill in [`.claude/skills/lottery-roll/`](.claude/skills/lottery-roll/SKILL.md) checks the code against `PROVENANCE.sha256` before anything runs, runs the four numbered steps above, gets a second opinion on the result, and hands you the JSON line. It never posts anything; whether the line goes anywhere is up to you. Its checks catch a damaged or edited copy, but a skill that came inside the same download can't vouch for it independently, so clone from the address above. The digests the skill checks are listed under [Checking your copy](#checking-your-copy).
 
-It trains for 2,000 steps, prints a JSON line and six hashes, and ends with a verdict. The reference it compares against (full 16-digit hashes are in `roll.py`):
+It trains for 2,000 steps, prints a JSON line and six hashes, and ends with a verdict. A params hash is the first 16 hex digits (64 bits) of a sha256 over all the weights at one step. If any bit of any weight differs, the hash almost certainly differs too, so matching hashes are overwhelming evidence of identical weights, though not a proof; they are what this check counts as a match. The reference it compares against (the first 6 of the 16 hex digits; the full ones are in `roll.py`):
 
 ```
 params hash at step   1       10      100     200     1000    2000
@@ -33,7 +35,7 @@ final test accuracy   0.48616
 
 Yes, 0.49 is low. At 2,000 steps this small network hasn't learned the task yet. The roll checks that every box produces the *same* half-trained network, down to the last bit, not a good one. It's short so you can run it in about two and a half minutes.
 
-**The dare:** run it on a box that isn't in the table below. If you match, you've reproduced a training run exactly, which almost no published ML result lets you do. If an x86-64 box with these settings gives different bits, you've broken our claim, and we want that most of all. Send the JSON line to this repo's issues: open a [new issue](https://github.com/dd-dent/shitbox-lottery/issues/new?template=roll.md), paste the line whole, and say which box it was (provider and instance type, if you know them). An issue carries your GitHub name, so we can credit your row and ask a follow-up if the bits differ.
+**The dare:** run it on any x86-64 box. Every match adds a box to its row, and a chip that has no row yet adds a row; an AMD chip is the one we want most. If you match, your box reproduced this short training run to the last bit, by the hash check above, and you checked that yourself. If an x86-64 box inside the tested setup (Linux, Python 3.12, numpy 2.4.4, numba 0.68.1, numba backend, and these settings) gives different bits, you've broken our claim, and we want that most of all. Send the JSON line to this repo's issues: open a [new issue](https://github.com/dd-dent/shitbox-lottery/issues/new?template=roll.md), paste the line whole, and say which box it was (provider and instance type, if you know them). An issue carries your GitHub name, so we can credit your row and ask a follow-up if the bits differ.
 
 ---
 
@@ -51,7 +53,7 @@ We pinned the run instead of the machine. Three settings decide the bits here, a
 
 numba itself also matters: without it installed, or with its compiler switched off (`NUMBA_DISABLE_JIT`), the bits differ. `requirements.txt` pins it, and `roll.py` clears both switches that turn it off.
 
-With those pinned, the chip you draw only changes your speed. A slow box and a fast box agree to the last bit, so every box is a good box, and the cheapest one is as good as the best.
+So far, with those pinned and inside the tested setup (x86-64 Linux, Python 3.12, numpy 2.4.4, numba 0.68.1, numba backend), the chip you draw has only changed your speed. Across the tested boxes and chip families, speed differed but the weight hashes did not, so there the cheapest box was as good as the best.
 
 That opens up a kind of research that usually needs a lab: run hundreds of small training runs across whatever free or spare boxes you can get, and still compare them exactly.
 
@@ -90,7 +92,7 @@ We bet on the result before we ran it: ten bets with probabilities, committed to
 
 ## Rerun the long check
 
-Everything the 2026-12-07 check ran is in [`receipts/exemplar-2026-12-07/code/`](receipts/exemplar-2026-12-07/code/): the training script `cook.py` and the scorers, unchanged, and the training code it imports (`code/kit/`: a helper, `cell.py`, and 38 files from the research codebase, with comments removed; see `PROVENANCE.md`). One full run (the bets call it a cell) is 8,000 steps and took 13 to 23 minutes on the boxes we tried. A short version of the same run, 1,001 steps, takes a few minutes and checks the first three checkpoints. From the repo root, Linux x86-64, Python 3.12:
+Everything the 2026-12-07 check ran is in [`receipts/exemplar-2026-12-07/code/`](receipts/exemplar-2026-12-07/code/): the training script `cook.py` and the scorers, unchanged, and the training code it imports (`code/kit/`: a helper, `cell.py`, and 38 files from the research codebase, with comments removed; see `PROVENANCE.md`). One full run (the bets call each of the 8 runs a *cell*) is 8,000 steps and took 13 to 23 minutes on the boxes we tried. A short version of the same run, 1,001 steps, takes a few minutes and checks the first three checkpoints. From the repo root, Linux x86-64, Python 3.12:
 
 ```bash
 python3.12 -m venv .venv-cook && . .venv-cook/bin/activate
@@ -132,6 +134,6 @@ d2aa9f7230744827654afa9227df7063caa3201c0fba6064b55288812ce99cee  .claude/skills
 - `compare_cell.py`, `requirements-cook.txt`: for rerunning the long check (above).
 - `.claude/skills/lottery-roll/`: a Claude Code skill that runs one roll on the box it's on (preflight checks, the roll, a second verdict from its own script) and hands back the line for you to post. Standard-library Python only; it carries its own copy of the reference hashes.
 - `.github/ISSUE_TEMPLATE/roll.md`: the form a new roll arrives on.
-- `receipts/exemplar-2026-12-07/`: the cross-vendor check. The bets (`PREREG.md`, with a plain copy `PREREG_plain.md`, and `PREREG_TIMING.md`), the results (`RESULTS.md`, `RESULTS_plain.md`, `SCORE.json`), each box's records (one folder per box), and `code/`: the scripts that ran and scored it plus a fuller copy of the training code (`code/kit/`, 38 files plus `cell.py`; the 19 in `tritiary/` above are byte-identical to their copies there).
+- `receipts/exemplar-2026-12-07/`: the cross-vendor check. The bets (`PREREG.md`, with a plain copy `PREREG_plain.md`, and `PREREG_TIMING.md`), the results (`RESULTS.md`, `RESULTS_plain.md`, `SCORE.json`), each box's records (one folder per box), and `code/`: the scripts that ran and scored it plus a fuller copy of the training code in `code/kit/` (38 files from the research codebase, plus the helper `cell.py`). The 19 files in `tritiary/` are a subset of those 38, byte for byte; the long check needs the rest.
 
 [MIT License](LICENSE) · Ambivalence
