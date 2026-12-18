@@ -2,26 +2,36 @@
 
 **Rent the cheapest cloud box you can find. You don't get to choose its CPU. Train a neural network on it anyway, and get the same weights, bit for bit, as everyone else.**
 
-- **Claim:** one small training recipe gives bit-identical weights on Intel and AMD x86-64 chips. Its 8,000-step runs matched on 4 boxes from 3 chip families (Intel Emerald Rapids, Intel Ice Lake, AMD EPYC Zen 3) on 2026-12-07. `roll.py` is a two-minute version of that check; this version of it has so far been rolled only on Intel (see [the table](#the-table)).
+- **Claim:** one small training recipe gives bit-identical weights on Intel and AMD x86-64 chips. Its 8,000-step runs matched on 4 boxes from 3 chip families (Intel Emerald Rapids, Intel Ice Lake, AMD EPYC Zen 3) on 2026-12-07. `roll.py` is not that run: it's a different, shorter recipe (addition mod 67, 2,000 steps, about 2.5 minutes), and so far it has been rolled only on Intel (see [the table](#the-table)). The 8,000-step run is here too: [Rerun the long check](#rerun-the-long-check).
 - **Number:** that whole cross-vendor check cost **$0.0192** in rented compute (three Hugging Face Jobs boxes, read from the bill; the fourth box was a cloud container we already had).
-- **Command** (Linux on x86-64, Python 3.12; pip downloads about 80 MB, then the run takes about 2.5 minutes on the box we've tried):
+- **Command** (Linux on x86-64, Python 3.12; pip downloads about 80 MB, then the run takes about 2.5 minutes, numba's warm-up included):
 
 ```bash
+# 1. a fresh copy
 git clone https://github.com/dd-dent/shitbox-lottery && cd shitbox-lottery
+# 2. a Python 3.12 environment
 python3.12 -m venv .venv && . .venv/bin/activate
+# 3. the pinned packages
 pip install -r requirements.txt
+# 4. the roll
 python roll.py
 ```
 
-**Using Claude Code?** Open this folder and ask it to run the lottery roll. The skill in [`.claude/skills/lottery-roll/`](.claude/skills/lottery-roll/SKILL.md) checks the code against `PROVENANCE.sha256` before anything runs, does the four steps above, gets a second opinion on the result, and hands you the JSON line. It never posts anything; whether the line goes anywhere is up to you. Its checks catch a damaged or edited copy, but a skill that came inside the same download can't vouch for it independently, so clone from the address above. The digests the skill checks are listed under [Checking your copy](#checking-your-copy).
+Roll from a fresh clone. After a run, numba leaves compiled code in `__pycache__` folders and reuses it next time without checking where it came from, so a copy someone has already run isn't a clean roll (the skill below refuses one).
+
+No `python3.12`? You can try the `python3` you have. If the install goes through, the roll still runs, but it ends by saying it was outside the tested setup, and a mismatch there doesn't count against the claim.
+
+**Using Claude Code?** Open this folder and ask it to run the lottery roll. The skill in [`.claude/skills/lottery-roll/`](.claude/skills/lottery-roll/SKILL.md) checks the code against `PROVENANCE.sha256` before anything runs, runs the four numbered steps above, gets a second opinion on the result, and hands you the JSON line. It never posts anything; whether the line goes anywhere is up to you. Its checks catch a damaged or edited copy, but a skill that came inside the same download can't vouch for it independently, so clone from the address above. The digests the skill checks are listed under [Checking your copy](#checking-your-copy).
 
 It trains for 2,000 steps, prints a JSON line and six hashes, and ends with a verdict. The reference it compares against (full 16-digit hashes are in `roll.py`):
 
 ```
-c467aa 810ce2 3fd6d0 68200b bf7317 0016a2    final test accuracy 0.48616
+params hash at step   1       10      100     200     1000    2000
+                      c467aa  810ce2  3fd6d0  68200b  bf7317  0016a2
+final test accuracy   0.48616
 ```
 
-Yes, 0.49 is low. At 2,000 steps this small network hasn't learned the task yet. The roll checks that every box produces the *same* half-trained network, down to the last bit, not a good one. It's short so you can run it in two minutes.
+Yes, 0.49 is low. At 2,000 steps this small network hasn't learned the task yet. The roll checks that every box produces the *same* half-trained network, down to the last bit, not a good one. It's short so you can run it in about two and a half minutes.
 
 **The dare:** run it on a box that isn't in the table below. If you match, you've reproduced a training run exactly, which almost no published ML result lets you do. If an x86-64 box with these settings gives different bits, you've broken our claim, and we want that most of all. Send the JSON line to this repo's issues: open a [new issue](https://github.com/dd-dent/shitbox-lottery/issues/new?template=roll.md), paste the line whole, and say which box it was (provider and instance type, if you know them). An issue carries your GitHub name, so we can credit your row and ask a follow-up if the bits differ.
 
@@ -47,17 +57,23 @@ That opens up a kind of research that usually needs a lab: run hundreds of small
 
 ## The table
 
-`roll.py` with the settings above:
+`roll.py` (the 2,000-step recipe) with the settings above. The 4 boxes in the claim at the top ran the 8,000-step recipe, so they aren't rows here.
 
 | Chip | Boxes | Hashes and final | Speed (steps/s) | When |
 |---|---|---|---|---|
 | Intel Xeon @ 2.30 GHz (a cloud container) | 1 | the reference, run with 1, 2 and 4 usable CPUs: same bits each time | 13 to 15 | 2026-12-13 |
 | AMD, any | 0 | **open: no AMD box has rolled this version yet** | | |
-| Apple Silicon | 1 | **different** (0.51607, before the pins) | | 2026-12-07 |
+| Apple Silicon | 1 | **different** (0.51607; run before the pins, on other kernels, so not a failure) | | 2026-12-07 |
 | Other Intel, ARM servers | 0 | open | | |
 | GPUs: NVIDIA (CUDA), Apple (MPS), AMD (ROCm); Moore Threads as a long shot | 0 | **pending: asked, not promised** | | asked 2026-12-08 |
 
-**Why the table is short.** The first version of `roll.py` pinned 4 threads. It matched on Emerald Rapids, Ice Lake and two EPYC 7R13 boxes on 2026-12-07 (those lines are in [`receipts/`](receipts/)), and on a fresh reader's Emerald Rapids box on 2026-12-08. But a box that shows fewer than 4 CPUs runs fewer threads whatever the pin says, and on 1 and 2 CPUs it gave different bits. Cheap boxes are often that small, so the pin moved to 1 thread and the reference with it. The long check ([below](#rerun-the-long-check)) already ran at 1 thread and matched on both vendors, which is why we expect AMD to match here too; until an AMD box rolls it, that's an expectation, not a row. The first AMD line is the most useful one you can send. The GPU row is a question we've put to the people who ran the check: whether bit-identical runs across GPU backends are reachable at all, and what it would take. Until they've measured it, it's an open column, not a claim. Apple Silicon was run before the settings were pinned, and doesn't use these x86 kernels anyway, so treat Macs as a different column, not a broken one.
+**Not sure which row you are?** The JSON line has a `cpu` field. If it names an AMD chip, yours is the line we want most.
+
+**Why the table is short.** The first version of `roll.py` pinned 4 threads. It matched on Emerald Rapids, Ice Lake and two EPYC 7R13 boxes on 2026-12-07 (those lines are in [`receipts/`](receipts/)), and on a fresh reader's Emerald Rapids box on 2026-12-08. But a box that shows fewer than 4 CPUs runs fewer threads whatever the pin says, and on 1 and 2 CPUs it gave different bits. Cheap boxes are often that small, so the pin moved to 1 thread and the reference with it.
+
+**Why we expect AMD to match.** The long check ([below](#rerun-the-long-check)) already ran at 1 thread and matched on both vendors. Until an AMD box rolls this version, that's an expectation, not a row. The first AMD line is the most useful one you can send.
+
+**GPUs and Macs.** The GPU row is a question we've put to the people who ran the check: whether bit-identical runs across GPU backends are reachable at all, and what it would take. Until they've measured it, it's an open column, not a claim. Apple Silicon was run before the settings were pinned, and doesn't use these x86 kernels anyway, so treat Macs as a different column, not a broken one.
 
 ## Limits
 
